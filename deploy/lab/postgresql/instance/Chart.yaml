@@ -1,0 +1,5 @@
+apiVersion: v2
+name: m0-postgresql-instance
+type: application
+version: 0.1.0
+description: Một PostgreSQL instance và SQL smoke test cho lab M0

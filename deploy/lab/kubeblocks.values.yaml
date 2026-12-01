@@ -1,0 +1,17 @@
+# M0 cài addon trực tiếp bằng Helm từ gói nội bộ.
+addonController:
+  enabled: false
+autoInstalledAddons: []
+addonHelmInstallOptions: []
+upgradeAddons: false
+webhooks:
+  conversionEnabled: false
+dataProtection:
+  enabled: false
+backupRepo:
+  create: false
+storageClass:
+  create: false
+image:
+  tag: "1.0.2"
+  pullPolicy: Always

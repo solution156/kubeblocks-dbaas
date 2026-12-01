@@ -1,0 +1,62 @@
+{{- if .Values.smoke.enabled }}
+{{- $clientNS := required "Cần namespace của workload kiểm thử" .Values.smoke.namespace }}
+{{- $secret := .Values.smoke.credentialSecret }}
+{{- if eq $clientNS .Release.Namespace }}
+{{- $secret = default (printf "%s-postgresql-account-kbprobe" .Release.Name) $secret }}
+{{- end }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-sql-smoke
+  namespace: {{ $clientNS }}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 120
+  template:
+    metadata:
+      {{- with .Values.smoke.podLabels }}
+      labels:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: {{ required "Cần tên imagePullSecret ở namespace client" .Values.smoke.pullSecret | quote }}
+      containers:
+        - name: psql
+          image: {{ printf "%s/apecloud/spilo:17.5" (required "Cần prefix registry nội bộ" .Values.smoke.registry) | quote }}
+          imagePullPolicy: Always
+          command:
+            - /bin/sh
+            - -ec
+          args:
+            - |
+              result="$(psql -X -w -At -v ON_ERROR_STOP=1 -c 'SHOW server_version_num' -c 'SELECT 1')"
+              if [ "$result" != "$(printf '170005\n1')" ]; then
+                printf '%s\n' 'SQL smoke: cần PostgreSQL 17.5 và kết quả SELECT 1 bằng 1' >&2
+                exit 1
+              fi
+              printf '1\n'
+          env:
+            - name: PGHOST
+              value: {{ printf "%s-postgresql-postgresql.%s.svc.%s" .Release.Name .Release.Namespace (required "Cần cluster domain đã xác minh" .Values.smoke.clusterDomain) | quote }}
+            - name: PGPORT
+              value: "5432"
+            - name: PGDATABASE
+              value: postgres
+            - name: PGSSLMODE
+              value: require
+            - name: PGCONNECT_TIMEOUT
+              value: "10"
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "Cần Secret đã cấp quyền trong namespace client" $secret | quote }}
+                  key: username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret | quote }}
+                  key: password
+{{- end }}

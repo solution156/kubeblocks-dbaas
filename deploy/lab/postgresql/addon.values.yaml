@@ -1,0 +1,12 @@
+# Chỉ quảng bá release đã có trong BOM lab.
+versions:
+  - major: "17"
+    componentDef: postgresql-17
+    serviceVersion: "17.5.0"
+    minors:
+      - version: "17.5.0"
+        tag: "17.5"
+        isDefault: true
+
+image:
+  pullPolicy: Always

@@ -1,0 +1,17 @@
+storageClass: ""
+storage: 10Gi
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+smoke:
+  enabled: false
+  namespace: ""
+  registry: ""
+  clusterDomain: ""
+  pullSecret: ""
+  credentialSecret: ""
+  podLabels: {}

@@ -1,0 +1,25 @@
+apiVersion: apps.kubeblocks.io/v1
+kind: Cluster
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  terminationPolicy: DoNotTerminate
+  clusterDef: postgresql
+  topology: replication
+  componentSpecs:
+    - name: postgresql
+      componentDef: postgresql-17-1.0.2
+      serviceVersion: "17.5.0"
+      replicas: 1
+      resources:
+        {{- toYaml .Values.resources | nindent 8 }}
+      volumeClaimTemplates:
+        - name: data
+          spec:
+            storageClassName: {{ required "Cần storageClass đã xác minh" .Values.storageClass | quote }}
+            accessModes:
+              - ReadWriteOnce
+            resources:
+              requests:
+                storage: {{ .Values.storage | quote }}

@@ -1,0 +1,9 @@
+kind,name,version,upstream,sha256,internal_target,status
+source,CPython,3.12.12,https://www.python.org/ftp/python/3.12.12/Python-3.12.12.tgz,487c908ddf4097a1b9ba859f25fe46d22ccaabfb335880faac305ac62bffb79b,<internal-tools>/python/3.12.12,Reference pin. Confirm runner distribution and digest.
+cli,Git,2.43.0,https://git.kernel.org/pub/scm/git/git.git/tag/?h=v2.43.0,,<internal-tools>/git/2.43.0,Local test version. Confirm runner package checksum.
+contract,GitLab REST and MR,v18.11.0-ee,https://gitlab.com/gitlab-org/gitlab/-/tree/v18.11.0-ee,,environment-provided,API reference only. Confirm installed patch and capabilities.
+contract,Argo CD CRDs,v3.6.3,https://github.com/argoproj/argo-cd/tree/v3.6.3/manifests/crds,,environment-provided,Schema reference. Confirm installed version and BOM.
+manifest,Argo CD upstream reference,v3.6.3,https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.3/manifests/install.yaml,22b404352546b3bd000cd8354de793e8ca748fc8f3b2798cefe397dc4cafef27,environment-provided,Reference inventory only. Argo installation is managed by Platform.
+image,Argo CD,v3.6.3,quay.io/argoproj/argocd:v3.6.3,f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d,<internal-registry>/argoproj/argocd:v3.6.3,Reference upstream manifest. Verify the environment mirror.
+image,Dex,v2.46.0,ghcr.io/dexidp/dex:v2.46.0,933fcd3f523338c847b88ef84a7145fb2fcb7b9917f08418612afeaaa2001777,<internal-registry>/dexidp/dex:v2.46.0,Reference upstream manifest if Dex is used.
+image,Redis,8.10.1-alpine,public.ecr.aws/docker/library/redis:8.10.1-alpine,,<internal-registry>/redis:8.10.1-alpine,Reference upstream manifest. Verify the environment mirror.

@@ -149,4 +149,4 @@ Job chỉ in `1` khi `SHOW server_version_num` trả `170005` và `SELECT 1` tr�
 - Ghi riêng Helm install, Cluster phase, Pod Ready, PVC Bound, EndpointSlice có endpoint sẵn sàng và kết quả SQL. Nếu môi trường có GitOps, ghi Sync thành trạng thái riêng.
 - Lọc Secret, token, CA private key và thông tin hạ tầng theo quy định. Đính kèm log SQL chỉ gồm đầu ra đã lọc.
 
-Bootstrap đã kiểm tra tĩnh với dữ liệu giả lập. Bằng chứng API lab, pull qua Harbor/private CA, PVC, Ready và SQL khi chặn Internet còn chờ.
+Xem [hồ sơ nghiệm thu](ACCEPTANCE.md) để đối chiếu xác nhận M0 và bằng chứng lưu trong repo.

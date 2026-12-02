@@ -4,3 +4,5 @@
 *.local.yaml
 *.local.yml
 *.kubeconfig
+*.local.json
+__pycache__/

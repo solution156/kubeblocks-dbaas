@@ -50,7 +50,9 @@ class GitLabFixture:
                     if file.startswith("requests/")]
         if route == "/merge_requests":
             if method == "GET":
-                return self.mrs
+                filters = parse_qs(url.query)
+                return [mr for mr in self.mrs if mr.get("state", "opened") in filters.get("state", ["opened"])
+                        and mr["source_branch"] in filters.get("source_branch", [mr["source_branch"]])]
             self.mrs.append({"iid": 7, "source_branch": values["source_branch"], "source_project_id": 1})
             return self.mrs[0]
         raise AssertionError((method, path))
@@ -146,9 +148,9 @@ class PortalTests(unittest.TestCase):
         now = datetime.now(timezone.utc)
         self.assertEqual(portal.health(app, clusters["demo"], BASE, now)[1], "Unknown")
         self.assertEqual(portal.health(app, clusters["demo"], HEAD, now + timedelta(minutes=6))[0],
-                         "Đang cấp phát")
+                         "provisioning")
         clusters["demo"]["status"]["phase"] = "Failed"
-        self.assertEqual(portal.health(app, clusters["demo"], HEAD, now)[0], "Lỗi")
+        self.assertEqual(portal.health(app, clusters["demo"], HEAD, now)[0], "error")
 
     def test_observer_rbac_excludes_secrets(self):
         resources = list(manifests(fixture(), {

@@ -85,6 +85,21 @@ class GitOpsTests(unittest.TestCase):
                 with self.assertRaises(gitops.Invalid):
                     self.check()
 
+    def test_merged_tree_quota_is_shared_by_both_engines(self):
+        project = self.config["projects"]["team-a"]
+        project.update(offerings=["postgres-dev@1", "mysql-dev@1"], maxInstances=1)
+        gitops.write_bundle(self.repo, self.generated)
+        self.commit()
+        self.check()
+        self.base = self.git("rev-parse", "HEAD").strip()
+        request = {"project": "team-a", "instance": "alt-db", "offering": "mysql-dev@1"}
+        gitops.write_bundle(self.repo, gitops.bundle(request, "team-a", self.config, CATALOG))
+        self.commit()
+        with self.assertRaisesRegex(gitops.Invalid, "quota"):
+            self.check()
+        project["maxInstances"] = 2
+        self.check()
+
     def test_symlink_rejected(self):
         gitops.write_bundle(self.repo, self.generated)
         request = self.repo / "requests/demo.json"

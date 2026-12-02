@@ -1,0 +1,10 @@
+{
+  "source": null,
+  "restore": null,
+  "backup": null,
+  "backupRepo": null,
+  "registry": null,
+  "pullSecret": null,
+  "sourceCredentialSecret": null,
+  "restoreCredentialSecret": null
+}

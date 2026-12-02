@@ -19,6 +19,10 @@ Bootstrap M0 chuẩn bị một PostgreSQL instance trong lab air-gap. Ma trận
 
 M1 dùng một GitLab repository riêng cho mỗi project và Argo CD để đồng bộ manifest đã review. Xem [runbook GitOps](docs/m1/GITOPS.md).
 
+## Portal self-service
+
+M2 dùng cùng catalog và luồng MR của M1. Xem [quyết định và hướng dẫn chạy portal](docs/m2/PORTAL.md).
+
 ## Làm việc qua từng lượt Codex
 
 1. Mở cùng checkout hoặc chọn cùng repo và branch trong Codex Cloud. Đọc `AGENTS.md` và giao một việc cụ thể có điều kiện nghiệm thu.

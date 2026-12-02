@@ -1,0 +1,12 @@
+**
+!catalog/
+!catalog/offerings.json
+!dbaas/
+!dbaas/*.py
+!dbaas/portal.css
+!deploy/
+!deploy/portal/
+!deploy/portal/Dockerfile
+!deploy/portal/requirements.txt
+!deploy/portal/wheelhouse/
+!deploy/portal/wheelhouse/gunicorn-27.0.1-py3-none-any.whl

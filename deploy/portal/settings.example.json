@@ -1,0 +1,10 @@
+{
+  "publicOrigin": null,
+  "gitlabOrigin": null,
+  "gitlabCA": null,
+  "kubernetesOrigin": null,
+  "kubernetesCA": null,
+  "kubernetesTokenFile": null,
+  "proxyKeyFile": null,
+  "projects": {}
+}

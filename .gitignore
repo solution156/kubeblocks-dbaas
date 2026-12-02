@@ -6,3 +6,4 @@
 *.kubeconfig
 *.local.json
 __pycache__/
+deploy/portal/wheelhouse/

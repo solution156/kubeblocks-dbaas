@@ -1,0 +1,9 @@
+{
+  "namespace": null,
+  "image": null,
+  "configMap": null,
+  "credentialsSecret": null,
+  "pullSecret": null,
+  "proxyNamespace": null,
+  "proxyPodLabels": {}
+}

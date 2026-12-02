@@ -1,0 +1,5 @@
+kind,name,version,upstream,sha256,internal_target,status
+image,Python slim bookworm,3.12.12,docker.io/library/python:3.12.12-slim-bookworm,593bd06efe90efa80dc4eee3948be7c0fde4134606dd40d8dd8dbcade98e669c,<internal-registry>/library/python@sha256:593bd06efe90efa80dc4eee3948be7c0fde4134606dd40d8dd8dbcade98e669c,Verified upstream index. Verify destination and architectures.
+wheel,Gunicorn,27.0.1,https://files.pythonhosted.org/packages/f7/46/19ce73424bc4bcac3f0c104950fa776abdfa4515f25104916a62b63b672a/gunicorn-27.0.1-py3-none-any.whl,378b26b9a38adcf4592f28828233c1716acc55e833ea06bf48719782efaa0d10,<internal-artifacts>/m2/gunicorn-27.0.1-py3-none-any.whl,Hash pinned. Default worker install has no external Python dependencies.
+image,DBaaS portal,git-commit,deploy/portal/Dockerfile,,<internal-registry>/dbaas/portal@sha256:<built-digest>,Build using only mirror and wheelhouse. Record commit and built digest in environment.
+integration,IdP and authenticated reverse proxy,unverified,environment-provided,,environment-provided,Reconcile versions and mirror inventory after a proxy is selected.

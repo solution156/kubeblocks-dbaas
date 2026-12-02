@@ -1,0 +1,10 @@
+{
+  "postgres-dev@1": {
+    "engine": "postgresql",
+    "storage": "10Gi",
+    "cpuRequest": "500m",
+    "memoryRequest": "512Mi",
+    "cpuLimit": "1",
+    "memoryLimit": "1Gi"
+  }
+}

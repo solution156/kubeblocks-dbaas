@@ -4,7 +4,7 @@ Dự án phát triển DBaaS self-service đa engine trên Kubernetes nội bộ
 
 ## Trạng thái M0
 
-Bootstrap M0 chuẩn bị một PostgreSQL instance trong lab air-gap. Ma trận và cấu hình được dựng lại từ release upstream. Runtime lab chờ thông tin môi trường và lượt triển khai được giao.
+Bootstrap M0 chuẩn bị một PostgreSQL instance trong lab air-gap. Ma trận và cấu hình được dựng lại từ release upstream. Chủ dự án xác nhận M0 hoàn thành. [Hồ sơ nghiệm thu M0](docs/m0/ACCEPTANCE.md) ghi phần có thể đối chiếu trong Git và bằng chứng runtime còn thiếu.
 
 | Đầu ra | Vị trí |
 |---|---|
@@ -14,6 +14,10 @@ Bootstrap M0 chuẩn bị một PostgreSQL instance trong lab air-gap. Ma trận
 | Values operator | [KubeBlocks](deploy/lab/kubeblocks.values.yaml) |
 | Values addon, manifest PostgreSQL và Job kiểm tra SQL | [PostgreSQL lab](deploy/lab/postgresql/) |
 | Render, triển khai và nghiệm thu | [Runbook M0](docs/m0/RUNBOOK.md) |
+
+## GitOps MVP
+
+M1 dùng một GitLab repository riêng cho mỗi project và Argo CD để đồng bộ manifest đã review. Xem [runbook GitOps](docs/m1/GITOPS.md).
 
 ## Làm việc qua từng lượt Codex
 

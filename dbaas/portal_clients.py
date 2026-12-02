@@ -58,6 +58,7 @@ def optional(call, *args):
 class GitLab:
     def __init__(self, transport, repository_id, token):
         self.transport = transport
+        self.repository_id = repository_id
         self.path = f"/api/v4/projects/{repository_id}"
         self.headers = {"PRIVATE-TOKEN": token}
 
@@ -96,12 +97,18 @@ class GitLab:
             raise Conflict()
         return True
 
-    def open_mr(self, branch):
-        matches = self.get("/merge_requests", state="opened", source_branch=branch,
-                           target_branch="main", per_page=2)
-        if len(matches) > 1:
+    def matching_mr(self, branch, state="opened"):
+        matches = self.get("/merge_requests", state=state, source_branch=branch, target_branch="main",
+                           order_by="updated_at", sort="desc", per_page=100)
+        if not isinstance(matches, list) or any(not isinstance(match, dict) for match in matches):
             raise UpstreamError()
-        return matches[0]["iid"] if matches else None
+        matches = [match for match in matches if match.get("source_project_id") == self.repository_id]
+        if not matches:
+            return None
+        iid = matches[0]["iid"]
+        if type(iid) is not int or iid <= 0:
+            raise UpstreamError()
+        return iid
 
     def submit(self, request, bundle, actor):
         name = request["instance"]
@@ -129,7 +136,7 @@ class GitLab:
                 raise UpstreamError()
         if any(optional(self.file, path, revision) != payload for path, payload in bundle.items()):
             raise Conflict()
-        iid = self.open_mr(branch)
+        iid = self.matching_mr(branch)
         if iid is not None:
             return iid
         try:
@@ -144,7 +151,7 @@ class GitLab:
         except UpstreamError as error:
             if error.status not in {400, 409}:
                 raise
-            iid = self.open_mr(branch)
+            iid = self.matching_mr(branch)
             if iid is None and not self.existing(request, self.branch_revision("main")):
                 raise
             return iid

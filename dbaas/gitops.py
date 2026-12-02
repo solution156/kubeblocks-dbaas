@@ -6,10 +6,11 @@ import re
 import subprocess
 from urllib.parse import urlsplit
 
-from dbaas import postgresql
+from dbaas import mysql, postgresql
 
 CATALOG = Path(__file__).resolve().parents[1] / "catalog" / "offerings.json"
-ENGINES = {"postgresql": postgresql}
+ENGINES = {"postgresql": postgresql, "mysql": mysql}
+DEFAULT_OFFERING = "postgres-dev@1"
 
 
 class Invalid(ValueError):
@@ -80,7 +81,15 @@ def environment(config):
     namespaces, repositories, ids = set(), set(), set()
     for name, project in projects.items():
         slug(name, 48)
-        fields(project, ("databaseNamespace", "clientNamespace", "storageClass", "repoURL", "gitlabID"))
+        required = {"databaseNamespace", "clientNamespace", "storageClass", "repoURL", "gitlabID"}
+        if not isinstance(project, dict) or not required <= project.keys() <= required | {"offerings", "maxInstances"}:
+            raise Invalid("unexpected or missing project fields")
+        offered = project.get("offerings", [DEFAULT_OFFERING])
+        if (not isinstance(offered, list) or not offered
+                or any(not isinstance(item, str) for item in offered) or len(set(offered)) != len(offered)):
+            raise Invalid("project offerings must be distinct catalog keys")
+        if "maxInstances" in project and (type(project["maxInstances"]) is not int or project["maxInstances"] < 0):
+            raise Invalid("project quota must be a non-negative integer")
         dns_name(project["storageClass"])
         for key in ("databaseNamespace", "clientNamespace"):
             namespace = slug(project[key])
@@ -95,6 +104,13 @@ def environment(config):
         repositories.add(repo)
         ids.add(gitlab_id)
     return config
+
+
+def allowed_offerings(config, project, catalog):
+    keys = config["projects"][project].get("offerings", [DEFAULT_OFFERING])
+    if not set(keys) <= catalog.keys():
+        raise Invalid("project offering is outside catalog")
+    return {key: catalog[key] for key in keys}
 
 
 def validate_request(request, project, catalog):
@@ -115,7 +131,7 @@ def manifest(api, kind, name, namespace, spec, labels=None):
 
 
 def bundle(request, project, config, catalog):
-    offering = validate_request(request, project, catalog)
+    offering = validate_request(request, project, allowed_offerings(config, project, catalog))
     engine = ENGINES[offering["engine"]]
     location = config["projects"][project]
     name = request["instance"]
@@ -213,6 +229,11 @@ def check_mr(repo, base, head, project, config, catalog):
         expected.update(generated)
     if not expected or expected.keys() != added:
         raise Invalid("MR must add complete request bundles only")
+    limit = config["projects"][project].get("maxInstances")
+    if limit is not None:
+        active = sum(bool(re.fullmatch(r"requests/[^/]+\.json", path)) for path in proposed)
+        if active > limit:
+            raise Invalid("project instance quota exceeded")
     for path, content in expected.items():
         entry = proposed[path]
         if entry[:2] != ("100644", "blob") or int(git(repo, "cat-file", "-s", entry[2])) != len(content.encode()):
@@ -263,7 +284,9 @@ def main():
             print("request bundles verified")
         else:
             print(encode({"apiVersion": "v1", "kind": "List", "items": argo_resources(config, args.project)}), end="")
-    except (ValueError, OSError, subprocess.CalledProcessError) as error:
+    except Invalid as error:
+        parser.exit(1, f"GitOps validation failed: {error}\n")
+    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"GitOps validation failed ({type(error).__name__})\n")
 
 

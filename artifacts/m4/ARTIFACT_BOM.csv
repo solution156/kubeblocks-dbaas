@@ -1,0 +1,12 @@
+kind,name,version,upstream,sha256,internal_target,scope
+chart,MySQL addon,1.0.2,https://github.com/apecloud/helm-charts/releases/download/mysql-1.0.2/mysql-1.0.2.tgz,3d204571633784de9bef349819cdf91f3c0d8b013d7499401684a10051421c1c,<internal-artifacts>/m4/mysql-1.0.2.tgz,mysql-dev@1 chart with bundled kblib 0.1.0
+image,MySQL,8.4.7,docker.io/apecloud/mysql:8.4.7,b306273d4d36bc1a7f265130c3dd93c0462253af7634203e569add0403a7b273,<internal-registry>/apecloud/mysql:8.4.7,selected server lifecycle account provisioning and client
+image,XtraBackup init,8.4,docker.io/apecloud/xtrabackup:8.4,efb00caff98ba60831eae606d00362f496040d852ebf2348eb376bacf6d10503,<internal-registry>/apecloud/xtrabackup:8.4,selected ComponentVersion init container
+image,jemalloc,5.3.0,docker.io/apecloud/jemalloc:5.3.0,7386d790353fec95c7742c78efbd8e3f922da78700a5fef6ee7100e5ffd1a2b4,<internal-registry>/apecloud/jemalloc:5.3.0,selected init container
+image,Syncer,0.6.5,docker.io/apecloud/syncer:0.6.5,894f13ed2608e2318588f5bbb02f605ad13bedceaf9e0fd4777883cb5d0d1169,<internal-registry>/apecloud/syncer:0.6.5,selected init container
+image,MySQL exporter,0.15.1,docker.io/apecloud/mysqld-exporter:0.15.1,a23efbfdf082e92b9899a6841d0b19752b3a91d6a60ffdee4fe934711785bb14,<internal-registry>/apecloud/mysqld-exporter:0.15.1,selected exporter container
+image,Percona XtraBackup,8.4,docker.io/apecloud/percona-xtrabackup:8.4,3b8032f97ba8e5c184803d0b644a893e80a613a9ca7806eb386aa5fb313778ff,<internal-registry>/apecloud/percona-xtrabackup:8.4,selected full backup and restore ActionSet with IMAGE_TAG mapped to 8.4
+image,Percona XtraBackup,8.0,docker.io/apecloud/percona-xtrabackup:8.0,368c3429c4ccddc46eb88e7f6afb0dd31db28e5611a053f4bb6401e4251a3319,<internal-registry>/apecloud/percona-xtrabackup:8.0,rendered snapshot action outside pilot
+image,WAL-G MySQL,3.0.0-ubuntu,docker.io/apecloud/wal-g-mysql:3.0.0-ubuntu,9aca9a5833707749c9271c8fda7ca021b988267403d6508fabd7d6bb26027fb1,<internal-registry>/apecloud/wal-g-mysql:3.0.0-ubuntu,rendered PITR action outside pilot
+reference,KubeBlocks Tools DataProtection and Datasafed,M0/M3 pins,../../artifacts/m3/ARTIFACT_BOM.csv,,same-as-M0/M3,controller-injected and backup job dependencies
+reference,Portal runtime,M2 pins,../../artifacts/m2/ARTIFACT_BOM.csv,,same-as-M2,rebuild portal at M4 Git SHA and record destination digest

@@ -6,5 +6,13 @@
     "memoryRequest": "512Mi",
     "cpuLimit": "1",
     "memoryLimit": "1Gi"
+  },
+  "mysql-dev@1": {
+    "engine": "mysql",
+    "storage": "10Gi",
+    "cpuRequest": "500m",
+    "memoryRequest": "1Gi",
+    "cpuLimit": "1",
+    "memoryLimit": "2Gi"
   }
 }

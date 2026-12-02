@@ -27,6 +27,10 @@ M2 dùng cùng catalog và luồng MR của M1. Xem [quyết định và hướn
 
 M3 có cấu hình backup, bài kiểm chứng restore và baseline observability/audit. Xem [runbook vận hành](docs/m3/OPERATIONS.md) để phân biệt kết quả PostgreSQL cục bộ và nghiệm thu trên lab.
 
+## Mở rộng API và engine
+
+M4 thêm API qua luồng GitOps, quota số instance và MySQL opt-in. Xem [quyết định mở rộng](docs/m4/DECISIONS.md) và [hồ sơ MySQL](docs/m4/MYSQL.md).
+
 ## Làm việc qua từng lượt Codex
 
 1. Mở cùng checkout hoặc chọn cùng repo và branch trong Codex Cloud. Đọc `AGENTS.md` và giao một việc cụ thể có điều kiện nghiệm thu.

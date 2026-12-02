@@ -11,13 +11,15 @@ import re
 from urllib.parse import parse_qs, urlencode
 
 from dbaas import gitops
-from dbaas.portal_clients import Conflict, GitLab, HTTPS, Kubernetes, UpstreamError
+from dbaas.portal_clients import Conflict, GitLab, HTTPS, Kubernetes, UpstreamError, optional
 
 LOG = logging.getLogger("dbaas.portal")
 USER = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.@-]{0,127}")
 GROUP = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,127}")
 STYLE = Path(__file__).with_name("portal.css")
 STALE_AFTER = timedelta(minutes=5)
+API_PATH = re.compile(r"/api/v1/projects/([a-z][a-z0-9-]{0,47})/requests(?:/([a-z][a-z0-9-]{0,31}))?")
+STATE_LABELS = {"ready": "Sẵn sàng", "provisioning": "Đang cấp phát", "error": "Lỗi"}
 
 
 def origin(value):
@@ -34,13 +36,17 @@ def read_token(path):
     return value
 
 
-def form_values(environ, expected):
-    if environ.get("CONTENT_TYPE", "").split(";")[0] != "application/x-www-form-urlencoded":
-        raise gitops.Invalid("invalid form type")
+def request_body(environ, content_type):
+    if environ.get("CONTENT_TYPE", "").split(";")[0] != content_type:
+        raise gitops.Invalid("invalid content type")
     size = int(environ.get("CONTENT_LENGTH") or 0)
     if not 0 < size <= 4096:
-        raise gitops.Invalid("invalid form size")
-    form = parse_qs(environ["wsgi.input"].read(size).decode(), strict_parsing=True,
+        raise gitops.Invalid("invalid body size")
+    return environ["wsgi.input"].read(size).decode()
+
+
+def form_values(environ, expected):
+    form = parse_qs(request_body(environ, "application/x-www-form-urlencoded"), strict_parsing=True,
                     keep_blank_values=True, max_num_fields=len(expected))
     gitops.fields(form, expected)
     if any(len(values) != 1 for values in form.values()):
@@ -66,10 +72,10 @@ def health(app, cluster, revision, now):
                    and operation.get("syncResult", {}).get("revision") == revision)
     failed = sync_failed or (ready and state.get("phase") in {"Failed", "Abnormal"})
     if failed:
-        return "Lỗi", sync_label, state.get("phase", "Unknown")
+        return "error", sync_label, state.get("phase", "Unknown")
     if sync_label == "Synced" and ready and state.get("phase") == "Running":
-        return "Sẵn sàng", sync_label, "Running"
-    return "Đang cấp phát", sync_label, state.get("phase", "Unknown") if ready else "Unknown"
+        return "ready", sync_label, "Running"
+    return "provisioning", sync_label, state.get("phase", "Unknown") if ready else "Unknown"
 
 
 def page(body):
@@ -90,13 +96,14 @@ def response(start, status, body, kind="text/html; charset=utf-8", extra=()):
 
 
 class Portal:
-    def __init__(self, config, catalog, settings, clients, kubernetes, proxy_key):
+    def __init__(self, config, catalog, settings, clients, kubernetes, proxy_key, automation=None):
         self.config = config
         self.catalog = catalog
         self.settings = settings
         self.clients = clients
         self.kubernetes = kubernetes
         self.proxy_key = proxy_key
+        self.automation = automation or {}
 
     def identify(self, environ):
         key = environ.get("HTTP_X_DBAAS_PROXY_KEY", "")
@@ -109,11 +116,10 @@ class Portal:
                              if settings["group"] in group_set)
 
     def visibility(self, project):
-        return self.catalog
+        return gitops.allowed_offerings(self.config, project, self.catalog)
 
     def submit(self, request, project, actor):
-        selected = self.visibility(project)
-        generated = gitops.bundle(request, project, self.config, selected)
+        generated = gitops.bundle(request, project, self.config, self.catalog)
         iid = self.clients[project].submit(request, generated, actor)
         LOG.info("%s", json.dumps({"event": "request", "actor": actor, "project": project,
                                    "instance": request["instance"], "mr": iid}))
@@ -136,8 +142,8 @@ class Portal:
             state, sync, phase = health(app, clusters.get(name), revision, now)
             engine = gitops.ENGINES[self.catalog[request["offering"]]["engine"]]
             host = engine.endpoint(name, context["databaseNamespace"], self.config["clusterDomain"])
-            target = f"<code>{escape(host)}:{engine.PORT}</code>" if state == "Sẵn sàng" else "—"
-            rows.append((name, request["offering"], state, sync, phase, target))
+            target = f"<code>{escape(host)}:{engine.PORT}</code>" if state == "ready" else "—"
+            rows.append((name, request["offering"], STATE_LABELS[state], sync, phase, target))
         for mr in client.pages("/merge_requests", state="opened", target_branch="main"):
             branch = mr["source_branch"]
             if not branch.startswith("dbaas-") or mr.get("source_project_id") != context["gitlabID"]:
@@ -167,6 +173,63 @@ class Portal:
 <p class="muted">Lấy credential qua kênh đã cấp quyền của project.
 Kết quả kiểm tra SQL được thu riêng trong lab.</p></section>""")
 
+    def api(self, environ, send, project, instance):
+        def reply(status, data, extra=()):
+            return send(status, gitops.encode(data), "application/json; charset=utf-8", extra)
+
+        token = self.automation.get(project)
+        header = environ.get("HTTP_AUTHORIZATION", "")
+        if token is None or not header.isascii() or not compare_digest(header, f"Bearer {token}"):
+            return reply("403 Forbidden", {"error": "forbidden"})
+        method = environ.get("REQUEST_METHOD")
+        try:
+            if method == "POST" and instance is None:
+                payload = gitops.decode(request_body(environ, "application/json"))
+                gitops.fields(payload, ("instance", "offering"))
+                request = {"project": project, **payload}
+                iid = self.submit(request, project, f"automation:{project}")
+                name = request["instance"]
+                location = f"/api/v1/projects/{project}/requests/{name}"
+                result = {"instance": name, "project": project, "mergeRequest": iid,
+                          "state": "pending_review" if iid is not None else "committed"}
+                return reply("202 Accepted" if iid is not None else "200 OK", result, (("Location", location),))
+            if method == "GET" and instance is not None:
+                return self.operation(project, gitops.slug(instance, 32), reply)
+            return reply("405 Method Not Allowed", {"error": "method_not_allowed"},
+                         (("Allow", "POST" if instance is None else "GET"),))
+        except Conflict:
+            return reply("409 Conflict", {"error": "instance_conflict"})
+        except (gitops.Invalid, ValueError):
+            return reply("400 Bad Request", {"error": "invalid_request"})
+        except (UpstreamError, KeyError, TypeError, OSError):
+            return reply("503 Service Unavailable", {"error": "upstream_unavailable"})
+
+    def operation(self, project, instance, reply):
+        client = self.clients[project]
+        location = self.config["projects"][project]
+        revision = client.branch_revision("main")
+        result = {"project": project, "instance": instance}
+        saved = optional(client.file, f"requests/{instance}.json", revision)
+        if saved is None:
+            branch = f"dbaas-{instance}"
+            iid = client.matching_mr(branch)
+            state = "pending_review"
+            if iid is None:
+                iid = client.matching_mr(branch, "closed")
+                state = "rejected"
+            if iid is None:
+                return reply("404 Not Found", {"error": "unknown_instance"})
+            return reply("200 OK", {**result, "mergeRequest": iid, "state": state})
+        request = gitops.decode(saved)
+        gitops.validate_request(request, project, self.catalog)
+        if request["instance"] != instance:
+            raise UpstreamError()
+        app, clusters = self.kubernetes.state(location["databaseNamespace"], self.config["argoNamespace"], project)
+        now = datetime.now(timezone.utc)
+        state, sync, phase = health(app, clusters.get(instance), revision, now)
+        return reply("200 OK", {**result, "state": state, "sync": sync, "phase": phase,
+                                "revision": revision, "observedAt": now.isoformat()})
+
     def __call__(self, environ, start):
         send = partial(response, start)
         path = environ.get("PATH_INFO", "")
@@ -175,6 +238,9 @@ Kết quả kiểm tra SQL được thu riêng trong lab.</p></section>""")
             return send("200 OK", "ok\n", "text/plain; charset=utf-8")
         if method == "GET" and path == "/portal.css":
             return send("200 OK", STYLE.read_text(), "text/css; charset=utf-8")
+        match = API_PATH.fullmatch(path)
+        if match:
+            return self.api(environ, send, *match.groups())
         actor, allowed = self.identify(environ)
         if not allowed:
             return send("403 Forbidden", page("<h1>Không có quyền truy cập</h1>"))
@@ -214,20 +280,35 @@ def create_application():
     gitops.fields(settings["projects"], config["projects"])
     gitlab = HTTPS(gitlab_origin, settings["gitlabCA"])
     clients = {}
+    gitlab_tokens = set()
+    automation = {}
     for project, entry in settings["projects"].items():
-        gitops.fields(entry, ("group", "gitlabTokenFile"))
+        required = {"group", "gitlabTokenFile"}
+        if not isinstance(entry, dict) or not required <= entry.keys() <= required | {"automationTokenFile"}:
+            raise gitops.Invalid("unexpected or missing portal project fields")
         if not isinstance(entry["group"], str) or not GROUP.fullmatch(entry["group"]):
             raise gitops.Invalid("invalid group mapping")
         location = config["projects"][project]
         repo = gitops.https_url(location["repoURL"])
         if f"{repo.scheme}://{repo.netloc}" != gitlab_origin:
             raise gitops.Invalid("repository is outside the configured GitLab origin")
-        clients[project] = GitLab(gitlab, location["gitlabID"], read_token(entry["gitlabTokenFile"]))
+        gitlab_token = read_token(entry["gitlabTokenFile"])
+        if gitlab_token in gitlab_tokens:
+            raise gitops.Invalid("GitLab tokens must be distinct per project")
+        gitlab_tokens.add(gitlab_token)
+        clients[project] = GitLab(gitlab, location["gitlabID"], gitlab_token)
+        if "automationTokenFile" in entry:
+            token = read_token(entry["automationTokenFile"])
+            if len(token) < 43 or token in automation.values():
+                raise gitops.Invalid("automation tokens must be strong and unique per project")
+            automation[project] = token
+    if gitlab_tokens.intersection(automation.values()):
+        raise gitops.Invalid("automation tokens must differ from GitLab tokens")
     kube = Kubernetes(HTTPS(origin(settings["kubernetesOrigin"]), settings["kubernetesCA"]),
                       Path(settings["kubernetesTokenFile"]))
     key = read_token(settings["proxyKeyFile"])
-    if len(key) < 43:
+    if len(key) < 43 or key in automation.values() or key in gitlab_tokens:
         raise gitops.Invalid("proxy key needs 256 bits of entropy")
     settings["publicOrigin"] = public
     logging.basicConfig(level=logging.INFO)
-    return Portal(config, gitops.load(gitops.CATALOG), settings, clients, kube, key)
+    return Portal(config, gitops.load(gitops.CATALOG), settings, clients, kube, key, automation)

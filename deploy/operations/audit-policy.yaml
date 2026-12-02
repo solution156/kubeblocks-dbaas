@@ -1,0 +1,21 @@
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages:
+  - RequestReceived
+rules:
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: ["secrets"]
+  - level: Metadata
+    verbs: ["create", "update", "patch", "delete", "deletecollection"]
+    resources:
+      - group: "apps.kubeblocks.io"
+        resources: ["clusters", "clusters/status"]
+      - group: "dataprotection.kubeblocks.io"
+        resources: ["backuprepos", "backups", "backupschedules", "restores"]
+      - group: "argoproj.io"
+        resources: ["applications", "applications/status"]
+      - group: ""
+        resources: ["pods/exec"]
+  - level: None

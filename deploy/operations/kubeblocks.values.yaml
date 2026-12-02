@@ -1,0 +1,8 @@
+# Layer after deploy/lab/kubeblocks.values.yaml.
+dataProtection:
+  enabled: true
+  image:
+    tag: "1.0.2"
+    pullPolicy: Always
+    datasafed:
+      tag: "0.2.3"

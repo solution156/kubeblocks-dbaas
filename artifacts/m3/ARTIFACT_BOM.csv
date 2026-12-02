@@ -1,0 +1,8 @@
+kind,name,version,upstream,sha256,internal_target,status
+image,KubeBlocks DataProtection,1.0.2,docker.io/apecloud/kubeblocks-dataprotection:1.0.2,b16ddc8275cc0039d3f007adf07ab6cc967afa1a7a5f654ae1d5ad923b7fd93c,<internal-registry>/apecloud/kubeblocks-dataprotection:1.0.2,Controller. OCI index amd64 and arm64.
+image,Datasafed,0.2.3,docker.io/apecloud/datasafed:0.2.3,7775e8184fbc833ee089b33427c4981bd7cd7d98cce5aeff1a9856b5de966b0f,<internal-registry>/apecloud/datasafed:0.2.3,Backup restore and retention init container. OCI index amd64 and arm64.
+reference,KubeBlocks Tools and Spilo,M0 pin,../../artifacts/m0/ARTIFACT_BOM.csv,,same-as-M0,Tools runs PVC precheck and Spilo executes backup restore and PostgreSQL probes.
+crd,PodMonitor,0.95.2,https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/example/prometheus-operator-crd/monitoring.coreos.com_podmonitors.yaml,29d555a01b8559d560376ecefc1bf84a15eca3066bf97020f81d87c552709cf6,environment-provided,Schema reference. Platform supplies Prometheus stack.
+crd,PrometheusRule,0.95.2,https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/example/prometheus-operator-crd/monitoring.coreos.com_prometheusrules.yaml,76c6ed5e3e4fb1fd500506e21d33c6753e912e4380aef8f29960702d59ec81eb,environment-provided,Schema reference. Platform supplies Prometheus stack.
+image,Prometheus,3.16.0,docker.io/prom/prometheus:v3.16.0,e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06,<internal-registry>/prom/prometheus:v3.16.0,Promtool verification image. Confirm deployed stack separately.
+integration,CSI RWX and encrypted storage,unverified,environment-provided,,environment-provided,Confirm dedicated backup storage class and independent failure domain.

@@ -23,6 +23,10 @@ M1 dùng một GitLab repository riêng cho mỗi project và Argo CD để đ�
 
 M2 dùng cùng catalog và luồng MR của M1. Xem [quyết định và hướng dẫn chạy portal](docs/m2/PORTAL.md).
 
+## Vận hành PostgreSQL
+
+M3 có cấu hình backup, bài kiểm chứng restore và baseline observability/audit. Xem [runbook vận hành](docs/m3/OPERATIONS.md) để phân biệt kết quả PostgreSQL cục bộ và nghiệm thu trên lab.
+
 ## Làm việc qua từng lượt Codex
 
 1. Mở cùng checkout hoặc chọn cùng repo và branch trong Codex Cloud. Đọc `AGENTS.md` và giao một việc cụ thể có điều kiện nghiệm thu.
